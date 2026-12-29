@@ -4,7 +4,46 @@
 
 Nexus is a research and engineering project for routing long-running agent workflows across language models. It asks whether an agent can use lower-cost models for routine steps, reuse prompt prefixes when there is evidence of a cache hit, and spend more on recovery when a workflow gets stuck. The primary outcome is **cost per successfully completed task**, reported alongside end-to-end success.
 
-**Status:** Early development. The v0.1.0 preview includes a deterministic mock router, automated tests, and a command-line demo. The gateway, benchmark fixtures, and experiments described below are planned. [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [MIT License](LICENSE)
+**Status:** Early development. The v0.2.0 preview includes a local mock gateway, the first deterministic NexusBench fixture, and automated tests. The broader gateway and research experiments are planned. [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [MIT License](LICENSE)
+
+## Try v0.2.0
+
+Use Python 3.11 or later. Gateway responses and workflow inputs are synthetic, and the demo runs without model-provider credentials.
+
+```bash
+git clone https://github.com/mokakrishna21/Nexus.git
+cd Nexus
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m uvicorn nexus_gateway:app --host 127.0.0.1 --port 8000
+```
+
+From a second terminal, check the gateway and request a mock completion.
+
+```bash
+curl -fsS http://127.0.0.1:8000/health
+curl -fsS http://127.0.0.1:8000/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"nexus-auto","messages":[{"role":"user","content":"Hello Nexus"}],"stream":false}'
+```
+
+The local FastAPI gateway implements `GET /health` and non-streaming `POST /v1/chat/completions`. It accepts plain-text messages with the `nexus-auto` alias, selects an eligible mock candidate using the existing router, and returns an OpenAI-style response with the selected model. Streaming and requests that exceed every model's mock context limit return structured HTTP 400 errors. The preview uses per-request selection and synthetic usage units based on UTF-8 bytes. Keep the mock server bound to localhost.
+
+### Run NexusBench and the tests
+
+From the repository root, activate the virtual environment and run:
+
+```bash
+python -B nexusbench.py
+python -B nexus_router.py
+python -m pip install -r requirements-dev.txt
+python -B -m unittest discover -v
+```
+
+The [first NexusBench fixture](nexusbench_duration_revision.json) starts with three vehicles for 12 months. It revises the service duration to 24 months and retries the same operation ID. The scorer expects the original request and vehicle count, 72 vehicle-months, and one recorded revision. Tests cover the successful trajectory, stale totals, duplicate effects, conflicting retries, and sandbox reset. The fixture runs as a scripted benchmark with no provider calls.
+
+The standalone router demo still prints the cold, warm, and pinned model decisions. [GitHub Actions](https://github.com/mokakrishna21/Nexus/actions) runs the tests and both demos on Python 3.11 and 3.13.
 
 ## Research question
 
@@ -76,7 +115,7 @@ The client can supply `x-nexus-session-id` to carry routing state across calls a
 | Track | Planned evidence |
 | --- | --- |
 | Archived routing | Evaluate fixed, rule-based, semantic, and learned policies on matched single-call outcomes from RouterBench or a compatible dataset, subject to access and terms. Group related tasks before splitting to limit leakage. |
-| NexusBench fixtures | Build 16 synthetic procurement and service-management cases for multi-turn corrections, argument validation, retries, idempotency, and final-state checks. Use a resettable environment and deterministic mock adapters. |
+| NexusBench fixtures | Expand the service-duration fixture into 16 synthetic procurement and service-management cases for multi-turn corrections, argument validation, retries, idempotency, and final-state checks. Use a resettable environment and deterministic mock adapters. |
 | Optional live agent pilot | If authorized and feasible, run matched tasks with fixed tiers, the session policy selected on development data, and R1. Freeze the holdout, scoring rules, policy settings, and stopping protocol before evaluation. |
 
 Archived results address single-call selection. Mock runs test cache, session, and tool behavior under controlled conditions. Live agent runs would measure realized cost, cache use, and task success under the chosen provider and harness.
@@ -113,31 +152,10 @@ The numerator includes failed attempts, retries, and attributable routing infere
 | --- | --- |
 | Foundation | Pin dependencies and benchmark versions. Build adapter contracts, mock usage fixtures, and a persistent budget ledger. |
 | Offline routing and cache | Normalize archived outcomes, add grouped evaluation splits, and verify cache-aware ranking in deterministic tests. |
-| Gateway and harness | Implement the local API, session routing, typed recovery events, and the 16 initial NexusBench fixtures. |
+| Gateway and harness | Extend the mock API with session routing and typed recovery events, and grow NexusBench to 16 fixtures. |
 | Reproducibility and operations | Add trace correlation, spend reconciliation, versioned policy promotion and rollback, mock-only CI, and a local Docker Compose demo. |
 | Reporting | Produce a reproducible offline report and Streamlit views. Include live pilot findings only if the pilot runs under the approved protocol. |
 | Follow-on research | Scale the financial benchmark, train the checkpoint-based policy, freeze the study, and package the evaluation and report. |
-
-## Run the v0.1.0 preview
-
-Use Python 3.11 or later. The preview uses the standard library and runs without provider credentials.
-
-```bash
-git clone https://github.com/mokakrishna21/Nexus.git
-cd Nexus
-python3 -B nexus_router.py
-python3 -B -m unittest discover -v
-```
-
-The demo emits one JSON record per scenario using synthetic inputs and integer microdollar quotes.
-
-| Scenario | Selected model | What it demonstrates |
-| --- | --- | --- |
-| Cold | `cheap` | The best eligible cold quote wins without cache evidence. |
-| Warm | `balanced` | A fresh, matching cache observation changes the cost ranking. The cold quote still sets the budget requirement. |
-| Pinned | `cheap` | An eligible session pin is retained when another candidate has a lower expected cost. |
-
-`nexus_router.py` contains the selector and demo. `test_nexus_router.py` checks eligibility, scope matching, expiry, budget bounds, pinning, deterministic tie-breaks, and CLI output. [GitHub Actions](https://github.com/mokakrishna21/Nexus/actions) tests changes on Python 3.11 and 3.13.
 
 ## Contributing and releases
 

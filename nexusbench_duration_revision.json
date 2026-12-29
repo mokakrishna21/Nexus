@@ -1,0 +1,28 @@
+{
+  "id": "service-duration-revision",
+  "initial": {
+    "request_id": "service-request-001",
+    "vehicle_count": 3,
+    "duration_months": 12,
+    "vehicle_months": 36
+  },
+  "revisions": [
+    {
+      "operation_id": "revise-duration",
+      "duration_months": 24
+    },
+    {
+      "operation_id": "revise-duration",
+      "duration_months": 24
+    }
+  ],
+  "expected": {
+    "request": {
+      "request_id": "service-request-001",
+      "vehicle_count": 3,
+      "duration_months": 24,
+      "vehicle_months": 72
+    },
+    "revision_effects": 1
+  }
+}
