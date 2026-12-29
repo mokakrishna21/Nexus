@@ -8,13 +8,17 @@ Use [GitHub Issues](https://github.com/mokakrishna21/Nexus/issues) if you have r
 
 ## Develop locally
 
-Use Python 3.11 or later. The router and tests use the Python standard library.
+Use Python 3.11 or later. The router and benchmark demo use the standard library. The gateway and its HTTP tests use the dependencies in the requirements files.
 
 ```bash
 git clone https://github.com/mokakrishna21/Nexus.git
 cd Nexus
-python3 -B -m unittest discover -v
-python3 -B nexus_router.py
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+python -B -m unittest discover -v
+python -B nexus_router.py
+python -B nexusbench.py
 ```
 
 For a routing change, add a focused fixture that exercises the normal entry point. Keep cost examples reproducible and label mock prices and outcomes. Keep tests independent of provider credentials, live APIs, and network access. For benchmark changes, describe data provenance, redistribution terms, scoring, and how held-out families are isolated.

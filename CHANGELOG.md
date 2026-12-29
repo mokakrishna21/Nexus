@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.2.0
+
+- Added a local FastAPI mock gateway exposing health and non-streaming OpenAI-style chat completions. The gateway reuses the router and returns structured errors for streaming, invalid input, and requests with no eligible mock model.
+- Added a resettable NexusBench service-duration fixture and a final-state scorer. The fixture checks 72 vehicle-months and exactly one recorded write after a retry.
+- Added 14 gateway and benchmark tests, including stale total and duplicate effect regressions. CI runs all 26 tests and both demos on Python 3.11 and 3.13.
+- Documented setup, a sample completion request, and how to score the fixture.
+
 ## v0.1.0
 
 First runnable preview of Nexus's offline model selector.
