@@ -4,7 +4,7 @@
 
 Nexus is a research and engineering project for routing long-running agent workflows across language models. It asks whether an agent can use lower-cost models for routine steps, reuse prompt prefixes when there is evidence of a cache hit, and spend more on recovery when a workflow gets stuck. The primary outcome is **cost per successfully completed task**, reported alongside end-to-end success.
 
-**Status:** Design and documentation. The gateway, benchmark fixtures, and experiments described here are planned. This repository currently contains the README.
+**Status:** Early development. The v0.1.0 preview includes a deterministic mock router, automated tests, and a command-line demo. The gateway, benchmark fixtures, and experiments described below are planned. [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [MIT License](LICENSE)
 
 ## Research question
 
@@ -14,7 +14,7 @@ For example, a synthetic invoice workflow asks an agent to reconcile a suspected
 
 ## V3.1 implementation
 
-V3.1 starts with a local, mock-first Python gateway. It combines session state, model eligibility, and conservative prefix-cache estimates with a deterministic agent harness and a reproducible evaluation pipeline.
+V3.1 starts with a local, mock-first Python gateway. The design combines session state, model eligibility, and conservative prefix-cache estimates with a deterministic agent harness and a reproducible evaluation pipeline. The diagram shows the planned system.
 
 ```mermaid
 flowchart LR
@@ -118,16 +118,32 @@ The numerator includes failed attempts, retries, and attributable routing infere
 | Reporting | Produce a reproducible offline report and Streamlit views. Include live pilot findings only if the pilot runs under the approved protocol. |
 | Follow-on research | Scale the financial benchmark, train the checkpoint-based policy, freeze the study, and package the evaluation and report. |
 
-## Getting started
+## Run the v0.1.0 preview
 
-Clone the private repository with an account that has access.
+Use Python 3.11 or later. The preview uses the standard library and runs without provider credentials.
 
 ```bash
 git clone https://github.com/mokakrishna21/Nexus.git
 cd Nexus
+python3 -B nexus_router.py
+python3 -B -m unittest discover -v
 ```
 
-The planned first runnable milestone is a local mock demo with no provider credentials or paid model calls. It will exercise a synthetic workflow, a cache-aware model choice, a bounded recovery attempt, and deterministic scoring. Installation, test, and demo commands will be documented once the corresponding code lands.
+The demo emits one JSON record per scenario using synthetic inputs and integer microdollar quotes.
+
+| Scenario | Selected model | What it demonstrates |
+| --- | --- | --- |
+| Cold | `cheap` | The best eligible cold quote wins without cache evidence. |
+| Warm | `balanced` | A fresh, matching cache observation changes the cost ranking. The cold quote still sets the budget requirement. |
+| Pinned | `cheap` | An eligible session pin is retained when another candidate has a lower expected cost. |
+
+`nexus_router.py` contains the selector and demo. `test_nexus_router.py` checks eligibility, scope matching, expiry, budget bounds, pinning, deterministic tie-breaks, and CLI output. [GitHub Actions](https://github.com/mokakrishna21/Nexus/actions) tests changes on Python 3.11 and 3.13.
+
+## Contributing and releases
+
+Read the [contribution guide](CONTRIBUTING.md) for reporting reproducible issues, running checks, and opening pull requests. The [changelog](CHANGELOG.md) records shipped changes and known limitations. Tagged versions and release notes live under [GitHub Releases](https://github.com/mokakrishna21/Nexus/releases).
+
+Nexus uses the [MIT License](LICENSE).
 
 ## References
 
