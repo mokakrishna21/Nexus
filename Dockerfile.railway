@@ -1,0 +1,20 @@
+FROM ghcr.io/ggml-org/llama.cpp:server AS inference
+FROM python:3.13-slim-trixie AS weights
+WORKDIR /weights
+RUN python -c "from urllib.request import urlretrieve; urlretrieve('https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/main/SmolLM2-135M-Instruct-Q5_K_M.gguf', 'model.gguf')" \
+    && echo "731d0c9cf598dada9712242ceddcca88aa0502fc8f9b8f773917df9f9113463a  model.gguf" | sha256sum -c -
+
+FROM python:3.13-slim-trixie
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8000
+WORKDIR /app
+COPY requirements-live.lock ./
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 libcurl4t64 \
+    && rm -rf /var/lib/apt/lists/* \
+    && python -m pip install --no-cache-dir --only-binary=:all: -r requirements-live.lock \
+    && python -m pip check
+COPY --from=inference /app/ /opt/llama/
+RUN LD_LIBRARY_PATH=/opt/llama /opt/llama/llama-server --version
+COPY --from=weights /weights/model.gguf /opt/model.gguf
+COPY nexus_live.py nexus_router.py nexus_provider.py nexus_store.py nexus_telemetry.py deploy/self_host.py ./
+EXPOSE 8000
+ENTRYPOINT ["python", "self_host.py"]

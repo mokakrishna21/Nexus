@@ -1,0 +1,29 @@
+name: Self-hosted inference
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/inference.yml'
+      - 'Dockerfile.railway'
+      - 'deploy/self_host.py'
+      - 'scripts/check_inference.sh'
+      - 'scripts/probe_inference.py'
+      - 'nexus_live.py'
+      - 'nexus_provider.py'
+      - 'nexus_store.py'
+      - 'requirements-live.lock'
+
+permissions:
+  contents: read
+
+jobs:
+  inference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check CPU inference and durable replay on one CPU and 480 MiB
+        run: bash scripts/check_inference.sh
