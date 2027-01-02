@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added a [self-hosted CPU image](docs/self-hosting.md) and a resource-limited inference and replay check.
 - Added an [authenticated live gateway](docs/operations.md) for OpenAI text completions alongside the offline gateway.
 - Added SQLite reservations, daily client limits, encrypted replay across restarts and usage-based settlement.
 - Added Prometheus metrics, structured logs, optional OTLP traces, readiness checks and container packaging.

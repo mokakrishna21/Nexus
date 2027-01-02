@@ -27,6 +27,8 @@
 | State | SQLite with encrypted replies and 24-hour replay | In memory |
 | Operations | Prometheus, JSON logs, OpenTelemetry, health and readiness | Local demos and regression tests |
 
+**Run a model locally** · [Test CPU inference on Docker, Oracle Cloud or Railway](docs/self-hosting.md) with a small open model and no provider key.
+
 ## Run with a provider
 
 [Configure credentials and rates](docs/operations.md#1-configure-a-host) before starting the single-host service. Keep the database volume and encryption key across restarts.

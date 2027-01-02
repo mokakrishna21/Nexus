@@ -1,0 +1,30 @@
+name: nexus-local
+services:
+  nexus:
+    build:
+      context: .
+      dockerfile: Dockerfile.railway
+    env_file: .env.self-hosted
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - local-ledger:/var/lib/nexus
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, FOWNER, SETUID, SETGID, DAC_OVERRIDE]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    cpus: 1
+    mem_limit: 480m
+    memswap_limit: 480m
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/ready', timeout=4).close()"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+    restart: unless-stopped
+    stop_grace_period: 70s
+volumes:
+  local-ledger:
