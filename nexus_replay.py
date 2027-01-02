@@ -21,7 +21,7 @@ class Failure(StrEnum):
 
 
 def verify(records: dict, proposal: dict) -> Failure | None:
-    """Validate a proposed write from source records alone. The grader is separate."""
+    """Validate an invoice action against the source records. The grader is separate."""
     if not isinstance(proposal, dict):
         return Failure.SCHEMA
     if set(proposal) != {"action", "delta_cents", "evidence"}:

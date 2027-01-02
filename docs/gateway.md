@@ -1,6 +1,6 @@
 # Local gateway guide
 
-Run a single worker on localhost. This preview has no authentication, tenant separation, durable storage or external inference. Use synthetic text and opaque IDs. Anyone with access to the process can reuse a session ID.
+Run a single worker on localhost. The gateway has no authentication, tenant separation, durable storage or external inference. Use synthetic text and opaque IDs. Anyone with access to the process can reuse a session ID.
 
 ```bash
 python -m pip install -r requirements.txt
@@ -64,7 +64,24 @@ Both POST routes take `model`, a nonempty `messages` array and optional `stream:
 | `x-nexus-request-id` | With a session ID, repeating the same validated body and policy returns the original completion and its original balance. A conflicting body returns HTTP 409. Without a session, retries are independent. |
 | `x-nexus-policy` | Use with `nexus-auto`. Send the same policy on every call. Named sessions default to `s1`, ephemeral calls to `r1`. Fixed aliases replace the policy. Changing policy or model within a session returns HTTP 409. |
 
-IDs use 1–96 ASCII letters, digits, periods, underscores, colons or hyphens. Duplicate headers are rejected. The process retains at most 512 active sessions for 900 seconds after their last new completion. At capacity a new session receives HTTP 503. Timeouts and restarts discard replay protection, pins and balances. A process lock covers lookup, simulated dispatch and commit. It provides no cross-worker coordination.
+IDs use 1–96 ASCII letters, digits, periods, underscores, colons or hyphens. Duplicate headers are rejected. The process retains at most 512 active sessions for 900 seconds after their last new completion. At capacity a new session receives HTTP 503. Session expiry and process restarts discard replay protection, pins and balances. A process lock covers lookup, simulated dispatch and commit. It provides no cross-worker coordination.
+
+## Request flow
+
+```mermaid
+flowchart TD
+    Input["Validated request"] --> Retry{"Saved completion for these IDs?"}
+    Retry -->|Same input| Reuse["Return original reply"]
+    Retry -->|Different input| Conflict["Return HTTP 409"]
+    Retry -->|New call or preview| Select["Check eligibility and rank models"]
+    Select -->|No eligible model| Stop["Return HTTP 400"]
+    Select -->|Preview| Inspect["Show route without changing state"]
+    Select -->|Completion| Capacity{"Session capacity available?"}
+    Capacity -->|No| Full["Return HTTP 503"]
+    Capacity -->|Yes| Apply["Apply mock charge and return reply"]
+```
+
+A preview skips the replay lookup. If you send a request ID from an earlier call to the preview endpoint, it evaluates the current state. Repeating the actual completion with the same session, request ID, policy, and body returns the saved result.
 
 ## Decision rules
 

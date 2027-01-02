@@ -1,14 +1,10 @@
 # Contributing to Nexus
 
-Nexus starts with deterministic, offline routing. Useful early contributions include reproducible routing edge cases, synthetic workflow fixtures, and clearer documentation of assumptions.
+To report a bug, [open an issue](https://github.com/mokakrishna21/Nexus/issues/new/choose) with a minimal example, the commit or release, your Python version, and the expected and actual results. Use synthetic data and remove credentials and private payloads.
 
-## Report a bug or propose a change
+## Local setup
 
-Use [GitHub Issues](https://github.com/mokakrishna21/Nexus/issues) if you have repository access. Include the commit or release, Python version, minimal reproduction, and expected and observed behavior. For a design proposal, explain the use case and how you would verify the change with a mock or synthetic case. Use synthetic examples and remove credentials, private documents, and provider payloads from reports.
-
-## Develop locally
-
-Use Python 3.11 or later. The router and benchmark demo use the standard library. The gateway and its HTTP tests use the dependencies in the requirements files.
+Use Python 3.11 or later. The router and offline benchmarks use the standard library. The HTTP tests also need the gateway and test dependencies.
 
 ```bash
 git clone https://github.com/mokakrishna21/Nexus.git
@@ -17,26 +13,34 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
 python -B -m unittest discover -v
-python -B nexus_router.py
-python -B nexusbench.py
-python -B nexus_replay.py --trace
 ```
 
-For a routing change, add a focused fixture that exercises the normal entry point. Keep cost examples reproducible and label mock prices and outcomes. Keep tests independent of provider credentials, live APIs, and network access. For benchmark changes, describe data provenance, redistribution terms, scoring, and how held-out families are isolated.
+On Windows PowerShell, activate the environment with `.venv\Scripts\Activate.ps1`.
 
-For changes affecting the invoice comparison, follow the [replay and scoring guide](docs/invoices.md). Test discovery checks the saved results.
+## Find the right test
 
-## Open a pull request
+| Change | Focused check | Example |
+| --- | --- | --- |
+| Candidate selection | `python -m unittest test_nexus_router` | A warm model still needs enough budget for a cold call. |
+| API and session state | `python -m unittest test_nexus_gateway test_nexus_session` | Concurrent retries return the same completion. |
+| Service edits | `python -m unittest test_nexusbench` | A repeated operation ID produces a single write. |
+| Invoice scoring | `python -m unittest test_nexus_replay` | A missing receipt blocks the update. |
 
-1. Create a branch from `main` and keep the change focused.
-2. Run the tests and demo. Update the README when behavior changes, and record user-visible changes in the changelog.
-3. Describe the change and the checks you ran in the pull request. Link the issue if one exists.
-4. Wait for a maintainer review and passing CI before merging.
+## Add a benchmark case
 
-By submitting a contribution, you agree to license your contribution under the project's [MIT License](LICENSE). Submit material you have the right to contribute.
+1. Start with a synthetic example from [the invoice fixtures](nexusbench_invoices.json). Give it a unique ID and include only the fields needed to reproduce the behavior.
+2. Keep the expected final state separate from the steps. The router and verifier use only information available at the time of the action.
+3. Run `python -B nexus_replay.py --trace` and inspect the steps for each policy. Check both the final state and the cost of rejected attempts.
+4. Follow the [scoring guide](docs/invoices.md) to update recorded results when the behavior changes. Explain any difference in the totals and keep the README table in sync.
+
+## Submit a pull request
+
+Create a focused branch from `main`. Include a regression test for a bug fix and keep tests independent of provider credentials and network access. Update the [README](README.md) and [changelog](CHANGELOG.md) for user-visible changes. Describe the checks you ran and link the issue if one exists.
+
+Wait for maintainer review and passing CI before merging. By contributing, you agree to license your work under the [MIT license](LICENSE). Submit only material you have the right to contribute.
 
 ## Release checklist
 
-1. Verify the tests and demo from a clean checkout and confirm CI for the release commit.
-2. Update [CHANGELOG.md](CHANGELOG.md) with changes and known limitations.
-3. Tag the verified commit with a version such as `v0.1.0` and publish matching GitHub release notes. Label evaluation figures by evidence source.
+1. Verify the tests and demos from a clean checkout and check CI for the release commit.
+2. Record shipped changes and known limitations in [CHANGELOG.md](CHANGELOG.md).
+3. Tag the verified commit and publish matching GitHub release notes. Label simulated results clearly.

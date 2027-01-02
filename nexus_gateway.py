@@ -1,4 +1,4 @@
-"""Single-process, local FastAPI gateway for the deterministic Nexus preview."""
+"""Single-process FastAPI gateway for local, deterministic model routing."""
 
 import hmac
 import json

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 290" width="1200" height="290" role="img" aria-labelledby="title desc">
+  <title id="title">Nexus · Cache-aware LLM routing</title>
+  <desc id="desc">In the warm routing demo, both models qualify. Nexus selects balanced at 60 mock units over cheap at 90.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2=".4">
+      <stop stop-color="#101429"/><stop offset="1" stop-color="#0e2030"/>
+    </linearGradient>
+    <linearGradient id="route">
+      <stop stop-color="#9b9aff"/><stop offset="1" stop-color="#5af2c9"/>
+    </linearGradient>
+    <pattern id="dots" x="0" y="0" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1.15" fill="#9fb7e5" opacity=".24"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="290" rx="20" fill="url(#bg)"/>
+  <rect x="468" width="732" height="290" rx="20" fill="url(#dots)"/>
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif">
+    <g transform="translate(58 85)" fill="none" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 64V8L62 64V8" stroke="url(#route)"/>
+      <circle cx="4" cy="8" r="9" stroke="#a9a5ff" stroke-width="5" fill="#11162a"/>
+      <circle cx="62" cy="64" r="9" stroke="#62edcf" stroke-width="5" fill="#11162a"/>
+    </g>
+    <text x="150" y="153" font-size="94" letter-spacing="-4" font-weight="700" fill="#f4f7ff">Nexus</text>
+    <text x="54" y="211" font-size="30" fill="#c0cde4">Cache-aware LLM routing</text>
+    <g fill="none" stroke-width="5" stroke-linecap="round">
+      <path d="M650 145C729 145 712 81 795 81H849" stroke="#7487a5" stroke-dasharray="6 11"/>
+      <path d="M533 145H650C729 145 712 209 795 209H849" stroke="url(#route)"/>
+      <circle cx="533" cy="145" r="9" fill="#11162a" stroke="#a9a5ff"/>
+      <circle cx="650" cy="145" r="20" fill="#141f33" stroke="#9bbafa"/>
+      <circle cx="650" cy="145" r="6" fill="#afc7ff" stroke="none"/>
+      <path d="M824 196l14 13-14 13" stroke="#5af2c9"/>
+    </g>
+    <text x="513" y="111" fill="#c2d0ef" font-size="22" font-weight="500">Warm prefix</text>
+    <rect x="850" y="41" width="296" height="80" rx="14" fill="#19283e" stroke="#516780" stroke-width="2"/>
+    <rect x="850" y="169" width="296" height="80" rx="14" fill="#103437" stroke="#5af2c9" stroke-width="2"/>
+    <g font-size="28" font-weight="600">
+      <text x="875" y="91" fill="#c3d0e4">Cheap</text>
+      <text x="875" y="219" fill="#dcfff4">Balanced</text>
+    </g>
+    <g text-anchor="end" font-family="ui-monospace, 'DejaVu Sans Mono', monospace" font-size="32" font-weight="700">
+      <text x="1120" y="92" fill="#c3d0e4">90</text>
+      <text x="1120" y="220" fill="#5af2c9">60</text>
+    </g>
+  </g>
+</svg>
