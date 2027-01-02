@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added an [authenticated live gateway](docs/operations.md) for OpenAI text completions alongside the offline gateway.
+- Added SQLite reservations, daily client limits, encrypted replay across restarts and usage-based settlement.
+- Added Prometheus metrics, structured logs, optional OTLP traces, readiness checks and container packaging.
+- Added SDK, restart, concurrency, error handling and telemetry tests that use synthetic data and local endpoints.
 - Updated the [quick start](README.md#quick-start) and added bug report and pull request templates.
 - Added session pinning, per-call routing, fixed aliases, scoped mock cache evidence and a cold-cost budget check. Requests without a session still run independently.
 - Added model listing, read-only routing previews and session-scoped replay protection. The local store is bounded and resets on restart.

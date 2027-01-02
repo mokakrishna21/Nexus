@@ -1,0 +1,7 @@
+**
+!requirements-live.lock
+!nexus_live.py
+!nexus_router.py
+!nexus_provider.py
+!nexus_store.py
+!nexus_telemetry.py

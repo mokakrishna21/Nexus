@@ -27,9 +27,20 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install test dependencies
         run: python -m pip install -r requirements-dev.txt
-      - name: Run router, gateway, and benchmark tests
+      - name: Run routing, gateway, persistence, telemetry, and benchmark tests
         run: python -B -m unittest discover -v
       - name: Run the offline routing demo
         run: python -B nexus_router.py
       - name: Score the NexusBench service-duration fixture
         run: python -B nexusbench.py
+
+  container:
+    name: Live image and offline readiness
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build and probe the isolated container
+        run: bash scripts/check_container.sh

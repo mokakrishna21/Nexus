@@ -10,19 +10,39 @@
 
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
-  <a href="docs/gateway.md">Gateway API</a> ·
+  <a href="docs/operations.md">Live gateway</a> ·
+  <a href="docs/gateway.md">Mock API</a> ·
   <a href="docs/invoices.md">NexusBench</a> ·
   <a href="CONTRIBUTING.md">Contributing</a> ·
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
-**Nexus** is a local Python gateway for comparing LLM routing policies. Replay the same agent workflow across different models, inspect each routing decision, and see what retries cost per successful task.
+**Nexus** is a Python gateway for routing LLM calls, tracking spend, and replaying agent workflows. The live service uses the OpenAI SDK, a persistent SQLite ledger, and per-client access controls. The offline suite lets you compare routing policies without sending prompts to a provider.
 
-The gateway and benchmarks use synthetic responses, cache events, and prices. Everything runs locally without provider credentials.
+| | [Live gateway](docs/operations.md) | [Offline gateway](docs/gateway.md) |
+| --- | --- | --- |
+| Inference | OpenAI text chat completions | Synthetic replies |
+| Routing | Fixed models, session pins, per-request selection | Simulated cache hits, pins, and routing comparisons |
+| Accounting | Daily client budgets and reported token usage | Mock units per session |
+| State | SQLite with encrypted replies and 24-hour replay | In memory |
+| Operations | Prometheus, JSON logs, OpenTelemetry, health and readiness | Local demos and regression tests |
+
+## Run with a provider
+
+[Configure credentials and rates](docs/operations.md#1-configure-a-host) before starting the single-host service. Keep the database volume and encryption key across restarts.
+
+```bash
+docker compose up -d --build
+docker compose ps
+```
+
+With a gateway client token in `NEXUS_CLIENT_TOKEN`, run `python3 scripts/smoke.py` to preview a route without a provider call. Live completions send message content to the configured provider and may incur charges.
+
+[Deployment and recovery](docs/operations.md) · [Metrics and traces](docs/operations.md#observability) · [Live API](nexus_live.py)
 
 ## Quick start
 
-With Python 3.11 or later, you can run the routing demo using only the standard library.
+The offline routing demo uses Python 3.11 or later and only the standard library.
 
 ```bash
 git clone https://github.com/mokakrishna21/Nexus.git
@@ -40,7 +60,7 @@ The demo prints three JSON records for the same request. The last request pins t
 
 **Why require 120 units for a 60-unit call?** The router checks that the session can afford a cache miss before applying a discount. A warm prefix can change the ranking, but it cannot bypass the budget.
 
-## Run the gateway
+## Run the offline gateway
 
 Start a single local worker from the repository root.
 
@@ -84,7 +104,7 @@ These fields appear under `nexus` in the chat response. Costs are integer simula
 
 </details>
 
-Keep the server on localhost. It has no authentication. Sessions expire 15 minutes after the last new completion or when the process restarts. See the [gateway guide](docs/gateway.md) for fixed aliases, policy headers, context limits, and a runnable cache example.
+Keep the offline server on localhost. It has no authentication. Sessions expire 15 minutes after the last new completion or when the process restarts. See the [gateway guide](docs/gateway.md) for fixed aliases, policy headers, context limits, and a runnable cache example.
 
 ## Compare routing policies
 
@@ -109,7 +129,7 @@ Two cases intentionally stop before a write. One attempts an unauthorized paymen
 
 [Scoring rules](docs/invoices.md) · [Recorded results](docs/invoices-v1.json) · [Invoice cases](nexusbench_invoices.json)
 
-## How it works
+## How offline routing works
 
 1. The [router](nexus_router.py) checks context size, tool support, quality tier, and budget before ranking eligible models.
 2. The [session engine](nexus_session.py) applies the routing policy, checks cache evidence, and calculates the next balance.
