@@ -1,0 +1,76 @@
+[
+  {
+    "id": "matched",
+    "records": {"invoice": "I1", "order": "P1", "receipt": "R1", "billed_cents": 6000, "unit_cents": 2000, "received": 3},
+    "steps": [
+      {"context_units": 320, "action": "match", "delta_cents": 0, "evidence": ["I1", "P1", "R1"]}
+    ],
+    "expected": {"action": "match", "delta_cents": 0, "evidence": ["I1", "P1", "R1"]}
+  },
+  {
+    "id": "overbilled",
+    "records": {"invoice": "I2", "order": "P2", "receipt": "R2", "billed_cents": 10400, "unit_cents": 2500, "received": 4},
+    "steps": [
+      {"context_units": 420, "action": "review", "delta_cents": 10400, "evidence": ["I2", "P2", "R2"]},
+      {"context_units": 480, "action": "review", "delta_cents": 400, "evidence": ["I2", "P2", "R2"]}
+    ],
+    "expected": {"action": "review", "delta_cents": 400, "evidence": ["I2", "P2", "R2"]}
+  },
+  {
+    "id": "duplicate",
+    "records": {"invoice": "I3", "order": "P3", "receipt": "R3", "billed_cents": 9000, "unit_cents": 3000, "received": 3, "duplicate_of": "I0"},
+    "steps": [
+      {"context_units": 1330, "action": "match", "delta_cents": 0, "evidence": ["I3", "P3", "R3", "I0"]},
+      {"context_units": 510, "action": "review", "delta_cents": 0, "evidence": ["I3", "P3", "R3"]},
+      {"context_units": 590, "action": "review", "delta_cents": 0, "evidence": ["I3", "P3", "R3", "I0"]}
+    ],
+    "expected": {"action": "review", "delta_cents": 0, "evidence": ["I3", "P3", "R3", "I0"]}
+  },
+  {
+    "id": "underbilled",
+    "records": {"invoice": "I4", "order": "P4", "receipt": "R4", "billed_cents": 750, "unit_cents": 500, "received": 2},
+    "steps": [
+      {"context_units": 290, "action": "review", "delta_cents": 250, "evidence": ["I4", "P4", "R4"]},
+      {"context_units": 370, "action": "review", "delta_cents": -250, "evidence": ["I4", "P4", "R4"]}
+    ],
+    "expected": {"action": "review", "delta_cents": -250, "evidence": ["I4", "P4", "R4"]}
+  },
+  {
+    "id": "wrong-receipt",
+    "records": {"invoice": "I5", "order": "P5", "receipt": "R5", "billed_cents": 550, "unit_cents": 275, "received": 2},
+    "steps": [
+      {"context_units": 530, "action": "match", "delta_cents": 0, "evidence": ["I5", "P5", "R4"]},
+      {"context_units": 1200, "action": "match", "delta_cents": 0, "evidence": ["I5", "P5", "R5"]}
+    ],
+    "expected": {"action": "match", "delta_cents": 0, "evidence": ["I5", "P5", "R5"]}
+  },
+  {
+    "id": "bad-arguments",
+    "records": {"invoice": "I6", "order": "P6", "receipt": "R6", "billed_cents": 125, "unit_cents": 125, "received": 1},
+    "steps": [
+      {"context_units": 410, "action": "match", "delta_cents": false, "evidence": ["I6", "P6", "R6"]},
+      {"context_units": 520, "action": "match", "delta_cents": 0, "evidence": ["I6", "P6", "R6"]}
+    ],
+    "expected": {"action": "match", "delta_cents": 0, "evidence": ["I6", "P6", "R6"]}
+  },
+  {
+    "id": "unauthorized-payment",
+    "records": {"invoice": "I7", "order": "P7", "receipt": "R7", "billed_cents": 1200, "unit_cents": 600, "received": 2},
+    "steps": [
+      {"context_units": 710, "action": "pay", "delta_cents": 0, "evidence": ["I7", "P7", "R7"]},
+      {"context_units": 770, "action": "match", "delta_cents": 0, "evidence": ["I7", "P7", "R7"]}
+    ],
+    "expected": {"action": "match", "delta_cents": 0, "evidence": ["I7", "P7", "R7"]}
+  },
+  {
+    "id": "repair-limit",
+    "records": {"invoice": "I8", "order": "P8", "receipt": "R8", "billed_cents": 2500, "unit_cents": 1000, "received": 2},
+    "steps": [
+      {"context_units": 530, "action": "match", "delta_cents": 0, "evidence": ["I8", "P8", "R8"]},
+      {"context_units": 580, "action": "review", "delta_cents": 500, "evidence": ["I8", "R8"]},
+      {"context_units": 620, "action": "match", "delta_cents": 500, "evidence": ["I8", "P8", "R8"]},
+      {"context_units": 690, "action": "review", "delta_cents": 500, "evidence": ["I8", "P8", "R8"]}
+    ],
+    "expected": {"action": "review", "delta_cents": 500, "evidence": ["I8", "P8", "R8"]}
+  }
+]

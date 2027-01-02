@@ -1,49 +1,77 @@
 # Nexus
 
-**Cache-aware model routing and verifier-guided recovery for tool-using AI agents**
+**A local LLM routing gateway and a test harness for agent recovery**
 
-Nexus is a research and engineering project for routing long-running agent workflows across language models. It asks whether an agent can use lower-cost models for routine steps, reuse prompt prefixes when there is evidence of a cache hit, and spend more on recovery when a workflow gets stuck. The primary outcome is **cost per successfully completed task**, reported alongside end-to-end success.
+When a workflow goes wrong, should the agent retry on its current model or switch to a stronger one? Nexus lets you replay that decision, inspect every charge and check whether the final state is correct.
 
-**Status:** Early development. The v0.2.0 preview includes a local mock gateway, the first deterministic NexusBench fixture, and automated tests. The broader gateway and research experiments are planned. [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [MIT License](LICENSE)
+**Current scope** · A single-process FastAPI mock gateway, session and per-request routing, and nine deterministic workflow fixtures. All responses, costs and cache events are synthetic. No API key is needed.
 
-## Try v0.2.0
+[Gateway guide](docs/gateway.md) · [Benchmark results](docs/invoices.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
 
-Use Python 3.11 or later. Gateway responses and workflow inputs are synthetic, and the demo runs without model-provider credentials.
+## Run the comparison
+
+Use Python 3.11 or later. From a checkout, these commands need only the standard library.
 
 ```bash
-git clone https://github.com/mokakrishna21/Nexus.git
-cd Nexus
+python -B nexus_replay.py
+python -B nexus_replay.py --trace
+python -B nexusbench.py
+python -B nexus_router.py
+```
+
+The [invoice replay](docs/invoices.md) compares six policies on eight identical scripts. In the duplicate case, the first input requires the larger tier. The next two fit either model. Reusing the larger model's warm prefix costs **60 mock units per repair** versus **90** for switching to the smaller model.
+
+Across all eight scripts, the pinned policy and its verifier-triggered escalation variant both completed **6 of 8** tasks. Escalating cost **255** units per success compared with **240** for ordinary pinning. The scripts hold proposals fixed, so these numbers measure routing behavior and accounting only. [View the recorded run](docs/invoices-v1.json).
+
+The separate [service-duration fixture](nexusbench_duration_revision.json) revises three vehicles from 12 to 24 months, then retries the same operation. Success requires 72 vehicle-months and exactly one revision.
+
+## Start the gateway
+
+```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-dev.txt
+python -B -m unittest discover -v
 python -m uvicorn nexus_gateway:app --host 127.0.0.1 --port 8000
 ```
 
-From a second terminal, check the gateway and request a mock completion.
+From a second terminal, preview the route and then make the call.
 
 ```bash
 curl -fsS http://127.0.0.1:8000/health
-curl -fsS http://127.0.0.1:8000/v1/chat/completions \
-  -H 'Content-Type: application/json' \
-  -d '{"model":"nexus-auto","messages":[{"role":"user","content":"Hello Nexus"}],"stream":false}'
+curl -fsS http://127.0.0.1:8000/v1/models
+for endpoint in routing/predict chat/completions; do
+  curl -fsS "http://127.0.0.1:8000/v1/$endpoint" \
+    -H 'Content-Type: application/json' \
+    -H 'x-nexus-session-id: demo' \
+    -H 'x-nexus-request-id: first' \
+    -d '{"model":"nexus-auto","messages":[{"role":"user","content":"Hello Nexus"}]}'
+  echo
+done
 ```
 
-The local FastAPI gateway implements `GET /health` and non-streaming `POST /v1/chat/completions`. It accepts plain-text messages with the `nexus-auto` alias, selects an eligible mock candidate using the existing router, and returns an OpenAI-style response with the selected model. Streaming and requests that exceed every model's mock context limit return structured HTTP 400 errors. The preview uses per-request selection and synthetic usage units based on UTF-8 bytes. Keep the mock server bound to localhost.
+The preview leaves the session untouched. The completion selects `mock-cheap` and leaves 510 of 600 mock units. Repeat the completion with the same IDs and body to receive the original reply without a second charge.
 
-### Run NexusBench and the tests
+Keep the gateway on localhost with one worker. It accepts non-streaming text messages. Sessions expire after 15 minutes of inactivity and disappear on restart. See the [gateway guide](docs/gateway.md) for the warm-cache demo, policy headers, fixed aliases, error responses and limitations.
 
-From the repository root, activate the virtual environment and run:
+## How it works
 
-```bash
-python -B nexusbench.py
-python -B nexus_router.py
-python -m pip install -r requirements-dev.txt
-python -B -m unittest discover -v
+```mermaid
+flowchart TD
+    API["Chat or preview"] --> Route["Check constraints and rank models"]
+    Replay["Invoice replay"] --> Route
+    Route -->|Preview| Explain["Return decision only"]
+    Route -->|Eligible call| Charge["Apply mock charge and update session"]
+    Route -->|No eligible model| Stop["Stop without dispatch"]
+    Charge -->|Chat| Reply["Return completion and balance"]
+    Charge -->|Replay| Verify["Verify proposed action"]
+    Verify -->|Repair allowed| Route
+    Verify -->|Valid or terminal| Grade["Grade final state"]
 ```
 
-The [first NexusBench fixture](nexusbench_duration_revision.json) starts with three vehicles for 12 months. It revises the service duration to 24 months and retries the same operation ID. The scorer expects the original request and vehicle count, 72 vehicle-months, and one recorded revision. Tests cover the successful trajectory, stale totals, duplicate effects, conflicting retries, and sandbox reset. The fixture runs as a scripted benchmark with no provider calls.
+The [router](nexus_router.py) filters candidates against hard limits before ranking them. The [session engine](nexus_session.py) returns a proposed state change. The [gateway](nexus_gateway.py) commits that change once per new completion. The [offline harness](nexus_replay.py) uses the same engine and keeps the grader's expected answer outside the routing path.
 
-The standalone router demo still prints the cold, warm, and pinned model decisions. [GitHub Actions](https://github.com/mokakrishna21/Nexus/actions) runs the tests and both demos on Python 3.11 and 3.13.
+[GitHub Actions](https://github.com/mokakrishna21/Nexus/actions) runs test discovery and the original demos on Python 3.11 and 3.13. The tests also regenerate the invoice comparison in memory and check it against the saved summary.
 
 ## Research question
 
@@ -51,71 +79,24 @@ Can session-aware routing reduce cost per successful task relative to per-reques
 
 For example, a synthetic invoice workflow asks an agent to reconcile a suspected duplicate against a purchase order and goods receipt. Success requires calculating the discrepancy, citing the supporting records, and marking the invoice for review in a simulated workflow. The agent earns credit for the evidence and final state. A verifier blocks a proposed update that violates a required check and returns a typed error the router can use to decide whether to attempt recovery.
 
-## V3.1 implementation
+## V3.1 research roadmap
 
-V3.1 starts with a local, mock-first Python gateway. The design combines session state, model eligibility, and conservative prefix-cache estimates with a deterministic agent harness and a reproducible evaluation pipeline. The diagram shows the planned system.
+The next steps are persistent accounting, normalized provider usage and an authenticated harness for tool events. The local gateway currently keeps state in memory. Future work includes a SQLite ledger for reservations and recovery, privacy-preserving OpenTelemetry traces, Parquet exports and a Streamlit experiment viewer.
 
-```mermaid
-flowchart LR
-    Client["OpenAI SDK or agent harness"] --> Gateway["FastAPI gateway"]
-    Gateway --> Router["Session and routing policy"]
-    Router <--> Cache["Scoped prefix evidence"]
-    Router --> Ledger["Budget reservation"]
-    Ledger --> Provider["LiteLLM or mock adapter"]
-    Provider --> Usage["Response and usage normalization"]
-    Usage --> Gateway
-    Usage --> Cache
-    Usage --> Ledger
-    Gateway --> Client
-    Client --> Tools["Synthetic tools and validators"]
-    Tools --> Scorer["Final-state evaluator"]
-    Router --> Records["SQLite records and local traces"]
-    Usage --> Records
-    Scorer --> Records
-    Records --> Reports["Parquet reports and Streamlit"]
-```
-
-- **Gateway and adapters.** A FastAPI service exposes non-streaming OpenAI-compatible chat and tool calls. A typed adapter checks provider capabilities and normalizes usage. The core plan uses a mock adapter for local runs, one verified provider for any initial live study, and a second-provider stub for interface tests.
-- **Session routing.** The router checks tool and context requirements, model eligibility, quality rules, and budget before ranking candidates. Fixed aliases let clients request a specific configured tier. An automatic policy can pin the model for the session or defer the pin until the configured user-turn boundary.
-- **Bounded recovery.** Validated schema errors, invalid tool arguments, or repeated actions with unchanged state can trigger recovery. Provider timeouts and rate limits use a separate retry path. Session policies allow at most one model switch. The harness owns tool execution and uses idempotency to protect state-changing operations.
-- **Cache-aware selection.** A prior verified cache read or write can inform the expected cost of a matching stable prefix. Evidence is scoped to the session, provider namespace, exact model version, and cache configuration. Unknown, stale, or unsupported evidence receives zero predicted discount. Cache eligibility influences the ranking of qualified models.
-- **Budget and accounting.** The ledger reserves a conservative cold-path cost before dispatch, including possible cache writes and allowed retries. It reconciles provider-reported usage after the call and records unresolved usage explicitly. Rate schedules, usage semantics, retry costs, and cache read and write categories remain traceable to the run.
-- **Observability and reproducibility.** OpenTelemetry ties model decisions, calls, validation events, and final outcomes together. SQLite stores run state and budget entries, and Parquet supports offline analysis. Streamlit is planned for experiment summaries, routing and cache inspection, and agent timelines. Raw prompts, tool payloads, and credentials are excluded from telemetry by default.
-
-### Routing policies
-
-| Policy | Planned behavior |
+| Policy | Availability |
 | --- | --- |
-| Fixed cheap, balanced, and strong | Run each configured tier as a reference point. |
-| Random, rule-based, and semantic nearest-neighbor | Provide reproducible baselines for held-out offline evaluation. |
-| Learned quality router | Estimate success from archived single-call outcomes using only features available before inference. |
-| S1 · Cache-aware session pinning | Pick the lowest expected-cost qualified tier and keep the pin unless an allowed switch is triggered. |
-| S2 · Cache-aware deferred pinning | Start on a qualified provisional tier, then select a pin after the configured user-turn threshold. |
-| R1 · Cache-aware per-request routing | Choose on every model call using the same eligibility rules and cache estimator as the session policies. |
-| R0 · Cache-blind ablation | Disable the predicted discount in mock tests to isolate the effect of cache evidence on selection. |
+| Fixed cheap and balanced, S1 session pin, R1 per-request, R0 cache-blind | Local mock API and offline replay |
+| S1 with verifier escalation | Offline invoice replay only |
+| Fixed strong, S2 deferred pin, random, rule-based, semantic and learned routers | Planned |
 
-A representative mock test compares a lower-priced cold model with an eligible warm model whose expected total cost is lower. A second test verifies that a warm model without required tool support remains ineligible.
-
-### Proposed local API
-
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| POST | `/v1/chat/completions` | Generate a non-streaming response with `nexus-auto` or a fixed alias. Unsupported streaming returns HTTP 400. |
-| GET | `/v1/models` | List configured model aliases. |
-| GET | `/health`, `/ready` | Report liveness and readiness. |
-| POST | `/v1/routing/predict` | Preview eligible candidates and the routing decision without generating a response. |
-| POST | `/v1/session/event` | Accept authenticated validation and workflow events from the harness. |
-| POST | `/v1/feedback` | Record an authenticated final outcome with idempotency. |
-| GET | `/v1/runs/{id}` | Read an authorized local run summary. |
-
-The client can supply `x-nexus-session-id` to carry routing state across calls and `x-nexus-request-id` for request tracking. A request without a session ID gets an ephemeral session. The first implementation is designed for local development with a single gateway process.
+The proposed API extensions are readiness checks, authenticated session events, idempotent outcome feedback and authorized run summaries. Provider adapters, real tool calls and live evaluation remain future work.
 
 ## V3.1 evaluation
 
 | Track | Planned evidence |
 | --- | --- |
 | Archived routing | Evaluate fixed, rule-based, semantic, and learned policies on matched single-call outcomes from RouterBench or a compatible dataset, subject to access and terms. Group related tasks before splitting to limit leakage. |
-| NexusBench fixtures | Expand the service-duration fixture into 16 synthetic procurement and service-management cases for multi-turn corrections, argument validation, retries, idempotency, and final-state checks. Use a resettable environment and deterministic mock adapters. |
+| NexusBench fixtures | Grow the current nine development fixtures to 16 synthetic cases for multi-turn corrections, argument validation, retries, idempotency, and final-state checks. Use a resettable environment and deterministic mock adapters. |
 | Optional live agent pilot | If authorized and feasible, run matched tasks with fixed tiers, the session policy selected on development data, and R1. Freeze the holdout, scoring rules, policy settings, and stopping protocol before evaluation. |
 
 Archived results address single-call selection. Mock runs test cache, session, and tool behavior under controlled conditions. Live agent runs would measure realized cost, cache use, and task success under the chosen provider and harness.
@@ -137,7 +118,7 @@ The proposed method trains a calibrated logistic model for eventual task success
 
 NexusBench graders will check numerical answers, document references, allowed actions, and final state. Binary success requires all required assertions and critical constraints to pass. Partial credit helps diagnose failures. The study plans paired, family-clustered uncertainty intervals and ablations for verifier signals, cache estimates, and remaining-cost lookahead. The release goal is a reproducible research bundle with tasks, graders, seeds, baselines, evaluation scripts, and synthetic traces.
 
-## How results will be reported
+## Reporting live and archived results
 
 ```text
 cost per successful task =
@@ -150,9 +131,9 @@ The numerator includes failed attempts, retries, and attributable routing infere
 
 | Milestone | Planned output |
 | --- | --- |
-| Foundation | Pin dependencies and benchmark versions. Build adapter contracts, mock usage fixtures, and a persistent budget ledger. |
+| Foundation | Build adapter contracts, provider usage fixtures and a persistent budget ledger. |
 | Offline routing and cache | Normalize archived outcomes, add grouped evaluation splits, and verify cache-aware ranking in deterministic tests. |
-| Gateway and harness | Extend the mock API with session routing and typed recovery events, and grow NexusBench to 16 fixtures. |
+| Gateway and harness | Connect typed recovery events to the gateway and expand NexusBench to 16 fixtures. |
 | Reproducibility and operations | Add trace correlation, spend reconciliation, versioned policy promotion and rollback, mock-only CI, and a local Docker Compose demo. |
 | Reporting | Produce a reproducible offline report and Streamlit views. Include live pilot findings only if the pilot runs under the approved protocol. |
 | Follow-on research | Scale the financial benchmark, train the checkpoint-based policy, freeze the study, and package the evaluation and report. |

@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass
-from typing import Iterable
 
 
 @dataclass(frozen=True)
@@ -39,12 +39,15 @@ class Candidate:
     cache_scope: CacheScope | None = None
 
     def __post_init__(self) -> None:
-        if self.cold_cost_micros < 0:
-            raise ValueError("Cold cost must be nonnegative")
+        if type(self.cold_cost_micros) is not int or self.cold_cost_micros < 0:
+            raise ValueError("Cold cost must be a nonnegative integer")
         if self.warm_cost_micros is not None:
             if self.cache_scope is None:
                 raise ValueError("A warm quote requires a cache scope")
-            if not 0 <= self.warm_cost_micros <= self.cold_cost_micros:
+            if (
+                type(self.warm_cost_micros) is not int
+                or not 0 <= self.warm_cost_micros <= self.cold_cost_micros
+            ):
                 raise ValueError("Warm cost must be between zero and the cold cost")
 
 
@@ -59,7 +62,8 @@ class Request:
     def __post_init__(self) -> None:
         if not self.session_id:
             raise ValueError("A session ID is required")
-        if self.context_tokens < 0 or self.remaining_budget_micros < 0:
+        limits = (self.context_tokens, self.remaining_budget_micros)
+        if any(type(value) is not int or value < 0 for value in limits):
             raise ValueError("Context tokens and remaining budget must be nonnegative")
 
 
@@ -70,6 +74,20 @@ class Decision:
     estimated_cost_micros: int | None = None
     required_budget_micros: int | None = None
     used_cache_estimate: bool = False
+
+
+def rejections(request: Request, candidate: Candidate) -> list[str]:
+    """Hard constraints shared by the selector and routing preview."""
+    reasons = []
+    if candidate.quality_tier < request.minimum_quality_tier:
+        reasons.append("quality")
+    if candidate.context_limit < request.context_tokens:
+        reasons.append("context")
+    if request.requires_tools and not candidate.supports_tools:
+        reasons.append("tools")
+    if candidate.cold_cost_micros > request.remaining_budget_micros:
+        reasons.append("budget")
+    return reasons
 
 
 def choose_model(
@@ -85,14 +103,7 @@ def choose_model(
     if len({candidate.alias for candidate in available}) != len(available):
         raise ValueError("Candidate aliases must be unique")
 
-    eligible = [
-        candidate
-        for candidate in available
-        if candidate.quality_tier >= request.minimum_quality_tier
-        and candidate.context_limit >= request.context_tokens
-        and (candidate.supports_tools or not request.requires_tools)
-        and candidate.cold_cost_micros <= request.remaining_budget_micros
-    ]
+    eligible = [candidate for candidate in available if not rejections(request, candidate)]
     if pinned_alias is not None:
         eligible = [candidate for candidate in eligible if candidate.alias == pinned_alias]
         if not eligible:

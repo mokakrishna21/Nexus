@@ -19,9 +19,12 @@ python -m pip install -r requirements-dev.txt
 python -B -m unittest discover -v
 python -B nexus_router.py
 python -B nexusbench.py
+python -B nexus_replay.py --trace
 ```
 
 For a routing change, add a focused fixture that exercises the normal entry point. Keep cost examples reproducible and label mock prices and outcomes. Keep tests independent of provider credentials, live APIs, and network access. For benchmark changes, describe data provenance, redistribution terms, scoring, and how held-out families are isolated.
+
+For changes affecting the invoice comparison, follow the [replay and scoring guide](docs/invoices.md). Test discovery checks the saved results.
 
 ## Open a pull request
 

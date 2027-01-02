@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Added session pinning, per-call routing, fixed aliases, scoped mock cache evidence and a cold-cost budget check. Requests without a session still run independently.
+- Added model listing, read-only routing previews and session-scoped replay protection. The local store is bounded and resets on restart.
+- Added eight synthetic invoice workflows with pre-write verification, bounded repairs and a six-policy comparison. [Review the scripted results](docs/invoices.md).
+- Tightened validation for integer costs, service revision IDs and recorded effect counts.
+- Added regression coverage for concurrent requests, cache isolation, replay conflicts, safe stops and reproducibility. No provider calls or live benchmarks are included.
+
 ## v0.2.0
 
 - Added a local FastAPI mock gateway exposing health and non-streaming OpenAI-style chat completions. The gateway reuses the router and returns structured errors for streaming, invalid input, and requests with no eligible mock model.

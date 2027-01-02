@@ -1,0 +1,60 @@
+{
+  "mode": "scripted_mock",
+  "suite": "invoices-v1",
+  "policies": {
+    "mock-cheap": {
+      "tasks": 8,
+      "successes": 4,
+      "spent_micros": 1080,
+      "micros_per_success": 270.0,
+      "attempts": 12,
+      "repairs": 5,
+      "switches": 0
+    },
+    "mock-balanced": {
+      "tasks": 8,
+      "successes": 6,
+      "spent_micros": 1440,
+      "micros_per_success": 240.0,
+      "attempts": 16,
+      "repairs": 8,
+      "switches": 0
+    },
+    "r0": {
+      "tasks": 8,
+      "successes": 6,
+      "spent_micros": 1500,
+      "micros_per_success": 250.0,
+      "attempts": 16,
+      "repairs": 8,
+      "switches": 2
+    },
+    "r1": {
+      "tasks": 8,
+      "successes": 6,
+      "spent_micros": 1440,
+      "micros_per_success": 240.0,
+      "attempts": 16,
+      "repairs": 8,
+      "switches": 1
+    },
+    "s1": {
+      "tasks": 8,
+      "successes": 6,
+      "spent_micros": 1440,
+      "micros_per_success": 240.0,
+      "attempts": 16,
+      "repairs": 8,
+      "switches": 1
+    },
+    "s1-recovery": {
+      "tasks": 8,
+      "successes": 6,
+      "spent_micros": 1530,
+      "micros_per_success": 255.0,
+      "attempts": 16,
+      "repairs": 8,
+      "switches": 5
+    }
+  }
+}
