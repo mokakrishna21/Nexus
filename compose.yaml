@@ -1,0 +1,19 @@
+services:
+  nexus:
+    build: .
+    env_file: .env
+    environment:
+      NEXUS_DB: /var/lib/nexus/gateway.sqlite3
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - nexus-data:/var/lib/nexus
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    restart: unless-stopped
+    stop_grace_period: 70s
+volumes:
+  nexus-data:

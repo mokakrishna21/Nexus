@@ -1,2 +1,2 @@
--r requirements.txt
+-r requirements-live.lock
 httpx2==2.18.4

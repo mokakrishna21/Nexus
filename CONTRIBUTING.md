@@ -4,7 +4,7 @@ To report a bug, [open an issue](https://github.com/mokakrishna21/Nexus/issues/n
 
 ## Local setup
 
-Use Python 3.11 or later. The router and offline benchmarks use the standard library. The HTTP tests also need the gateway and test dependencies.
+Use Python 3.11 or later. The router and offline benchmarks use the standard library. The live gateway tests exercise the real SDK through an isolated transport and loopback servers. They require no provider key.
 
 ```bash
 git clone https://github.com/mokakrishna21/Nexus.git
@@ -25,6 +25,12 @@ On Windows PowerShell, activate the environment with `.venv\Scripts\Activate.ps1
 | API and session state | `python -m unittest test_nexus_gateway test_nexus_session` | Concurrent retries return the same completion. |
 | Service edits | `python -m unittest test_nexusbench` | A repeated operation ID produces a single write. |
 | Invoice scoring | `python -m unittest test_nexus_replay` | A missing receipt blocks the update. |
+
+## Live gateway checks
+
+Run `python -m unittest test_nexus_live test_nexus_e2e -v` for authentication, accounting, provider failures, restart replay and trace export. The end-to-end test starts temporary listeners on loopback. Run `bash scripts/check_container.sh` with Docker to test image startup and a free routing preview with runtime networking disabled.
+
+Keep runtime dependencies in `requirements-live.txt`. Regenerate the pinned environment with `uv pip compile requirements-live.txt --universal --python-version 3.11 --no-header --no-annotate -o requirements-live.lock` and run the full suite after dependency changes. Keep paid provider calls out of CI.
 
 ## Add a benchmark case
 

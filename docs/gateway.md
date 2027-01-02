@@ -1,4 +1,6 @@
-# Local gateway guide
+# Offline gateway guide
+
+For real provider calls, durable storage and telemetry, use the [live gateway](operations.md).
 
 Run a single worker on localhost. The gateway has no authentication, tenant separation, durable storage or external inference. Use synthetic text and opaque IDs. Anyone with access to the process can reuse a session ID.
 
