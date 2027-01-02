@@ -1,4 +1,4 @@
-# Self-hosted inference on Railway
+# Self-hosted inference on Docker or Railway
 
 This profile runs [SmolLM2-135M-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct) with [llama.cpp](https://github.com/ggml-org/llama.cpp) on CPU. It suits short prompts and occasional requests. A model this small can give incorrect answers even to simple questions. Evaluate representative examples before relying on its output.
 
@@ -14,7 +14,21 @@ bash scripts/check_inference.sh
 
 The [GitHub Actions check](../.github/workflows/inference.yml) runs the same command. It checks access controls, a routing preview, an actual completion, reported tokens, a trace ID and Prometheus counters. It replaces the container and checks the identical reply without another inference call. This smoke test establishes interoperability. It gives no accuracy or throughput guarantee.
 
-## Deploy one service
+## Use your own computer or VM
+
+Run these commands once from a fresh checkout on a trusted host with Docker Compose and Python 3.
+
+```bash
+python3 scripts/init_local.py
+docker compose -f compose.self-hosted.yaml up -d --build --wait
+curl -fsS http://127.0.0.1:8000/ready
+```
+
+The [initializer](../scripts/init_local.py) creates a private `.env.self-hosted` and refuses to replace existing keys. Back it up separately from the named volume. Reuse it on upgrades. The [Compose service](../compose.self-hosted.yaml) binds only to loopback. Enter it with `docker compose -f compose.self-hosted.yaml exec nexus sh` to run the authenticated check below. For remote administration, use an SSH tunnel. Keep the host online while serving requests.
+
+To stop the service while preserving the ledger, run `docker compose -f compose.self-hosted.yaml down` without the volume removal flag.
+
+## Deploy one Railway service
 
 1. Confirm the workspace is on [Free or Trial](https://docs.railway.com/pricing/free-plan) and has credit available. Services can sleep, incur cold starts and stop when credits run out. Avoid paid upgrades and automatic top-ups for a zero-spend deployment.
 2. Create an empty service, attach a [volume](https://docs.railway.com/volumes) at `/var/lib/nexus` and use one replica. The launcher checks for a mount before startup. It prepares a private ledger directory as root, then starts the gateway and model as separate unprivileged users.

@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/inference.yml'
       - 'Dockerfile.railway'
+      - 'scripts/init_local.py'
+      - 'compose.self-hosted.yaml'
       - 'deploy/self_host.py'
       - 'scripts/check_inference.sh'
       - 'scripts/probe_inference.py'
@@ -19,7 +21,11 @@ permissions:
 
 jobs:
   inference:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v7
@@ -27,3 +33,20 @@ jobs:
           persist-credentials: false
       - name: Check CPU inference and durable replay on one CPU and 480 MiB
         run: bash scripts/check_inference.sh
+      - name: Verify the private Compose service
+        run: |
+          set -euo pipefail
+          export COMPOSE_FILE=compose.self-hosted.yaml
+          python3 scripts/init_local.py
+          trap 'docker compose down -v; rm -f .env.self-hosted' EXIT
+          test "$(stat -c %a .env.self-hosted)" = 600
+          if python3 scripts/init_local.py; then exit 1; fi
+          docker compose up -d --build --wait --wait-timeout 90
+          curl -fsS http://127.0.0.1:8000/ready
+          docker compose exec -T nexus python - <<'PY'
+          import json, os, httpx
+          key = json.loads(os.environ["NEXUS_CLIENT_KEYS"])["app"]
+          response = httpx.get("http://127.0.0.1:8000/v1/models",
+                               headers={"Authorization": "Bearer " + key})
+          assert response.raise_for_status().json()["data"][1]["id"] == "local"
+          PY
