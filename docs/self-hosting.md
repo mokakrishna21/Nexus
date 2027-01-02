@@ -28,6 +28,17 @@ The [initializer](../scripts/init_local.py) creates a private `.env.self-hosted`
 
 To stop the service while preserving the ledger, run `docker compose -f compose.self-hosted.yaml down` without the volume removal flag.
 
+## Oracle Cloud Always Free
+
+Use a dedicated Ubuntu 24.04 VM. Before launch, check the [current free allowance](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm), existing usage and home-region capacity. Select an Always Free eligible Ampere A1 Flex instance with 1 OCPU, 4 GB RAM and a 50 GB boot volume only if they fit the remaining allowance. Confirm a zero charge for the full configuration. Idle instances may be reclaimed, so keep independent backups.
+
+1. Restrict SSH to your own source address or use a private administration path. Provide an SSH public key. Keep 8000 and 8081 closed to public ingress. The build needs outbound access to package, container and model registries.
+2. Review the [first-boot script](../deploy/oci-cloud-init.sh) and supply it as cloud-init user data on a **new** instance. It pins a tested Git revision, installs Docker, starts the Compose service and verifies a completion and replay. It generates credentials on the VM. Never include private keys or application tokens in user data.
+3. On the VM, run `sudo cloud-init status --wait`, check for `Nexus verified` in `/var/log/cloud-init-output.log`, then run `curl -fsS http://127.0.0.1:8000/ready`. The first boot can take several minutes. Check the log before retrying a failed initialization.
+4. Keep a private backup of `/opt/nexus/.env.self-hosted` separate from the ledger backup. Use `ssh -N -L 8000:127.0.0.1:8000 ubuntu@HOST` from an authorized machine to reach the service locally. The client token is the value of `app` in `NEXUS_CLIENT_KEYS`. Keep the other two keys on the server and in secure backups.
+
+For upgrades, use a root shell in `/opt/nexus`, fetch and check out a reviewed revision and run `docker compose -f compose.self-hosted.yaml up -d --build --wait`. Retain the credentials and volume. Repeat the authenticated check after each deployment.
+
 ## Deploy one Railway service
 
 1. Confirm the workspace is on [Free or Trial](https://docs.railway.com/pricing/free-plan) and has credit available. Services can sleep, incur cold starts and stop when credits run out. Avoid paid upgrades and automatic top-ups for a zero-spend deployment.

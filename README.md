@@ -27,7 +27,7 @@
 | State | SQLite with encrypted replies and 24-hour replay | In memory |
 | Operations | Prometheus, JSON logs, OpenTelemetry, health and readiness | Local demos and regression tests |
 
-**Run a model locally** · [Test CPU inference and deploy on Railway](docs/self-hosting.md) with a small open model and no provider key.
+**Run a model locally** · [Test CPU inference on Docker, Oracle Cloud or Railway](docs/self-hosting.md) with a small open model and no provider key.
 
 ## Run with a provider
 
