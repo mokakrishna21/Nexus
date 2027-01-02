@@ -54,6 +54,17 @@ class DurationRevisionTests(unittest.TestCase):
             self.sandbox.revise_duration(Revision("invalid", 0))
         self.assertEqual(self.sandbox.snapshot(), before)
 
+    def test_invalid_operation_keys_never_mutate_state(self):
+        before = self.sandbox.snapshot()
+        for key in (True, 1, [], " ", ""):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                self.sandbox.revise_duration(Revision(key, 24))
+            self.assertEqual(self.sandbox.snapshot(), before)
+
+    def test_boolean_is_not_a_revision_count(self):
+        malformed = replace(self.fixture.expected, revision_effects=True)
+        self.assertFalse(score(malformed, self.fixture.expected)["revision_effects"])
+
     def test_reset_restores_the_initial_request_and_clears_idempotency(self):
         revision = self.fixture.revisions[0]
         completed = self.sandbox.revise_duration(revision)

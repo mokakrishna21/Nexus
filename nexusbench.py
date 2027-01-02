@@ -4,7 +4,6 @@ import json
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
-
 FIXTURE_PATH = Path(__file__).with_name("nexusbench_duration_revision.json")
 
 
@@ -47,7 +46,12 @@ class ServiceRequestSandbox:
 
     def revise_duration(self, revision: Revision) -> Snapshot:
         duration = revision.duration_months
-        if not revision.operation_id or type(duration) is not int or duration <= 0:
+        if (
+            not isinstance(revision.operation_id, str)
+            or not revision.operation_id.strip()
+            or type(duration) is not int
+            or duration <= 0
+        ):
             raise ValueError("A revision needs an operation ID and a positive integer duration")
 
         previous_duration = self._applied.get(revision.operation_id)
@@ -88,7 +92,8 @@ def score(final: Snapshot, expected: Snapshot) -> dict[str, bool]:
         "vehicle_count": final.request.vehicle_count == expected.request.vehicle_count,
         "duration_months": final.request.duration_months == expected.request.duration_months,
         "vehicle_months": final.request.vehicle_months == expected.request.vehicle_months,
-        "revision_effects": final.revision_effects == expected.revision_effects,
+        "revision_effects": type(final.revision_effects) is int
+        and final.revision_effects == expected.revision_effects,
     }
 
 
